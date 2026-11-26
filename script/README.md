@@ -49,6 +49,7 @@ sudo bash /home/neofab/projects/neofab/script/resetAdminPassword
 - `setupNeoFab` fragt dich nach User/Installationspfad/Admin-Zugang und kann den Dev-Server direkt im Terminal starten.
 - Zu Beginn des Script`s werden einige Infos abgefragt, bei einfach Return werden die Standard-Einstellugnen übernommen.
 - `setupNeoFabService` setzt auf der Basisinstallation auf und erstellt den systemd-Dienst (`/etc/systemd/system/<name>.service`).
+- Ab 0.9.71 richten Dienstinstallation und Update auch `<name>-chat-reminders.timer` fuer ungelesene Chat-Nachrichten ein. Voraussetzung sind SMTP und eine oeffentliche NeoFab-Adresse in der Administration. Einrichtung, Pruefmodus und andere Aufgabenplanungen: [Chat-Erinnerungen](../doku/Chat_Erinnerungen.md).
 - `upDateNeoFabService` stopt den systemd-Dienst, holt sich den aktuellen Stand auf Git von NeoFab, installiert neue Abhängigkeiten, migriert bei Bedarf die Datenbank und startet den Dienst neu.
 
 - `resetAdminPassword` liest die vorhandenen Admin-User aus der Datenbank, laesst einen User auswaehlen und setzt dessen Passwort standardmaessig auf `ChangePass`. Wer dieses Notfallscript auf einem Produktivserver nicht vorhalten moechte, kann es nach der Installation dort loeschen.

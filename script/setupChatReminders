@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Install the 15-minute chat reminder timer; called by setup/update scripts.
+set -euo pipefail
+
+APP_USER="${1:?Application user required}"
+APP_HOME="${2:?Install directory required}"
+SERVICE_NAME="${3:?Web service name required}"
+FLASK_ENV="${4:-production}"
+if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
+  echo "Run as root." >&2
+  exit 1
+fi
+if [[ ! "$SERVICE_NAME" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+  echo "Invalid service name." >&2
+  exit 1
+fi
+
+# Preserve the effective inline environment, including optional encryption keys.
+# Existing EnvironmentFiles are inherited as well, in their original order.
+SERVICE_ENV="$(systemctl show "$SERVICE_NAME.service" --property=Environment --value)"
+SERVICE_ENV_FILES="$(systemctl show "$SERVICE_NAME.service" --property=EnvironmentFiles --value)"
+UNIT_PATH="/etc/systemd/system/${SERVICE_NAME}-chat-reminders.service"
+cat > "$UNIT_PATH" <<EOF
+[Unit]
+Description=NeoFab unread chat reminder digest
+After=network.target
+
+[Service]
+Type=oneshot
+User=${APP_USER}
+Group=${APP_USER}
+WorkingDirectory=${APP_HOME}/neofab
+Environment="FLASK_APP=app" "FLASK_ENV=${FLASK_ENV}" "NEOFAB_LOG_LEVEL=INFO"
+ExecStart=${APP_HOME}/.venv/bin/python -m flask --app app send-chat-reminders
+TimeoutStartSec=infinity
+EOF
+if [[ -n "$SERVICE_ENV" ]]; then
+  printf 'Environment=%s\n' "$SERVICE_ENV" >> "$UNIT_PATH"
+fi
+# systemctl prints each environment file followed by its ignore_errors flag.
+"${APP_HOME}/.venv/bin/python" - "$UNIT_PATH" "$SERVICE_ENV_FILES" <<'PY'
+import re
+import sys
+with open(sys.argv[1], 'a', encoding='utf-8') as unit:
+    for path, optional in re.findall(r'(.+?) \(ignore_errors=(yes|no)\)(?:\s+|$)', sys.argv[2]):
+        path = path.strip()
+        path = path.replace('\\', '\\\\').replace('"', '\\"')
+        unit.write('EnvironmentFile="' + ('-' if optional == 'yes' else '') + path + '"\n')
+PY
+cat > "/etc/systemd/system/${SERVICE_NAME}-chat-reminders.timer" <<EOF
+[Unit]
+Description=Check NeoFab unread chat messages every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=${SERVICE_NAME}-chat-reminders.service
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now "${SERVICE_NAME}-chat-reminders.timer"
+echo "Chat reminder timer enabled. Configure the public NeoFab URL and SMTP in administration."

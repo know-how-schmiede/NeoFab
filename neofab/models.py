@@ -21,6 +21,7 @@ class User(UserMixin, db.Model):
     theme_mode = db.Column(db.String(10), nullable=False, default="light")
     dashboard_hide_completed = db.Column(db.Boolean, nullable=False, default=False)
     status_email_enabled = db.Column(db.Boolean, nullable=False, default=True)
+    chat_email_enabled = db.Column(db.Boolean, nullable=False, default=True)
     pickup_hours_enabled = db.Column(db.Boolean, nullable=False, default=False)
     pickup_hours_text = db.Column(db.Text)
     pickup_contact_enabled = db.Column(db.Boolean, nullable=False, default=False)
@@ -317,6 +318,7 @@ class OrderProcurementArticle(db.Model):
 
 class OrderMessage(db.Model):
     __tablename__ = "order_messages"
+    __table_args__ = (db.Index("ix_order_messages_chat_due", "created_at", "order_id"),)
 
     id = db.Column(db.Integer, primary_key=True)
     content = db.Column(db.Text, nullable=False)
@@ -376,6 +378,7 @@ class OrderReadStatus(db.Model):
     order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     last_read_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    last_read_message_id = db.Column(db.Integer, nullable=False, default=0)
 
     order = db.relationship("Order")
     user = db.relationship("User")
@@ -386,6 +389,20 @@ class OrderReadStatus(db.Model):
 
 
 # --- Announcement (Mitteilungen) --------------------------------------------
+
+class ChatReminderState(db.Model):
+    __tablename__ = "chat_reminder_state"
+    id = db.Column(db.Integer, primary_key=True)
+    introduced_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+class ChatEmailDelivery(db.Model):
+    __tablename__ = "chat_email_deliveries"
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    message_id = db.Column(db.Integer, db.ForeignKey("order_messages.id"), primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), nullable=False, index=True)
+    delivered_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
 
 
 class Announcement(db.Model):
@@ -725,6 +742,8 @@ __all__ = [
     "OrderProcurementArticle",
     "OrderMessage",
     "OrderReadStatus",
+    "ChatReminderState",
+    "ChatEmailDelivery",
     "Announcement",
     "AnnouncementRead",
     "OrderFile",

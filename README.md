@@ -69,7 +69,7 @@ The application is built for multilingual use with English as the default langua
   The dashboard order list supports combined filters for category, area, and status, a persistent free-text search, saved browser-session filter state, sortable columns, pagination, and system-wide dashboard column visibility and ordering.
 
 - **Integrated messaging**
-  Built-in communication between users and admins, persistent read status, and optional email notifications.
+  Built-in communication between users and admins, read receipts when the chat is visible, and personal email digests for messages unread for 24 hours. Requires SMTP, a public NeoFab URL and a periodic job; the service setup/update scripts install a 15-minute timer. See [chat reminder setup](doku/Chat_Erinnerungen.md).
 
 - **Notification controls**
   Status emails, welcome emails, activation links, password reset links, SMTP tests, announcements, and high-priority messages can be controlled through the application settings and user preferences.
@@ -146,7 +146,7 @@ The main scripts are:
 
 ## Current Version
 
-Current application version: **0.9.70**
+Current application version: **0.9.71**
 
 Recent changes include plotter master data, default paper per plotter type, ink cost per square meter, poster coverage analysis, and clearer poster size badges for plotter orders.
 

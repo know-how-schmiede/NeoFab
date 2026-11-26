@@ -2293,6 +2293,44 @@
 
   if (!containers.length || !fetchUrl) return;
 
+  let acknowledged = 0;
+  let pendingRead = false;
+  const inView = new Set();
+  async function acknowledgeVisibleChat() {
+    if (document.visibilityState !== "visible" || !document.hasFocus() || pendingRead) return;
+    for (const container of inView) {
+      if (!container.getClientRects().length || getComputedStyle(container).visibility === "hidden") continue;
+      const receipt = container.querySelector("[data-chat-read]");
+      if (!receipt) continue;
+      const messageId = Number(receipt.dataset.lastMessageId);
+      if (messageId <= acknowledged) continue;
+      pendingRead = true;
+      try {
+        const response = await fetch(receipt.action, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: receipt.elements.token.value })
+        });
+        if (response.ok) acknowledged = Math.max(acknowledged, messageId);
+      } catch (err) {
+        // Retry on the next visible refresh.
+      } finally {
+        pendingRead = false;
+      }
+    }
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) inView.add(entry.target);
+      else inView.delete(entry.target);
+    });
+    acknowledgeVisibleChat();
+  });
+  containers.forEach((container) => observer.observe(container));
+  document.addEventListener("visibilitychange", acknowledgeVisibleChat);
+  window.addEventListener("focus", acknowledgeVisibleChat);
+  document.addEventListener("shown.bs.tab", acknowledgeVisibleChat);
+  document.addEventListener("shown.bs.collapse", acknowledgeVisibleChat);
+
   async function refreshMessages() {
     try {
       const resp = await fetch(fetchUrl, { headers: { "X-Requested-With": "Fetch" } });
@@ -2301,6 +2339,7 @@
       containers.forEach((container) => {
         container.innerHTML = html;
       });
+      acknowledgeVisibleChat();
     } catch (err) {
       // still retry on next interval
     }

@@ -86,6 +86,7 @@ print_access_summary() {
 }
 
 echo "==> Stopping service $SERVICE_NAME ..."
+systemctl stop "${SERVICE_NAME}-chat-reminders.timer" "${SERVICE_NAME}-chat-reminders.service" 2>/dev/null || true
 if systemctl is-active "$SERVICE_NAME" --quiet; then
   systemctl stop "$SERVICE_NAME"
 else
@@ -110,6 +111,7 @@ run_as_app_user "cd \"$WORK_DIR\" && source \"$VENV_DIR/bin/activate\" && $ENV_E
 echo "==> Restarting service $SERVICE_NAME ..."
 systemctl daemon-reload
 systemctl restart "$SERVICE_NAME"
+bash "$APP_HOME/script/setupChatReminders" "$APP_USER" "$APP_HOME" "$SERVICE_NAME" "$FLASK_ENV"
 SERVICE_PORT="$(detect_service_port)"
 
 echo

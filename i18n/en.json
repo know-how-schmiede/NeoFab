@@ -1,4 +1,12 @@
 {
+  "chat_mark_read": "Mark as read",
+  "profile_chat_email_label": "Email reminders for unread chats",
+  "profile_chat_email_help": "A one-time digest with previews when messages have been unread for at least 24 hours. Your own messages are excluded.",
+  "public_base_url_label": "Public NeoFab URL",
+  "public_base_url_help": "Full URL, e.g. https://neofab.example.org. Required for chat links in reminder emails. The periodic check must be configured on the server.",
+  "flash_public_base_url_invalid": "Enter a valid public HTTP/HTTPS URL without credentials, query parameters or a fragment.",
+  "email_action_unread_chat": "Unread chat messages",
+  "email_action_unread_chat_desc": "Personal digest to the owner and responsible team after 24 hours; each message is reminded once. Requires SMTP, a public NeoFab URL and a periodic check.",
   "dashboard_hide_completed": "Hide completed orders",
   "admin_orders_invert": "Invert selection",
   "admin_orders_bulk_archive": "Archive selected",

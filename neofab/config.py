@@ -24,6 +24,10 @@ EMAIL_ACTION_DEFS = (
         "group": "orders",
     },
     {
+        "key": "unread_chat",
+        "group": "orders",
+    },
+    {
         "key": "order_in_progress",
         "group": "orders",
     },
@@ -85,6 +89,7 @@ DEFAULT_SETTINGS = {
     "smtp_password": "",
     "smtp_password_enc": "",
     "smtp_from_address": "",
+    "public_base_url": "",
     "email_actions": DEFAULT_EMAIL_ACTION_SETTINGS.copy(),
     "status_messages": {},
     "imprint_markdown": "",
@@ -371,6 +376,7 @@ def load_app_settings(app, force_reload: bool = False) -> Dict[str, Any]:
                     else str(loaded.get("smtp_password", "") or "")
                 )
                 settings["smtp_from_address"] = str(loaded.get("smtp_from_address", "") or "").strip()
+                settings["public_base_url"] = str(loaded.get("public_base_url", "") or "").strip()
                 settings["email_actions"] = normalize_email_actions(
                     loaded.get("email_actions", DEFAULT_SETTINGS.get("email_actions"))
                 )
@@ -458,6 +464,7 @@ def save_app_settings(app, new_settings: Dict[str, Any]) -> Dict[str, Any]:
         settings["smtp_user"] = str(new_settings.get("smtp_user", "") or "").strip()
         settings["smtp_password"] = str(new_settings.get("smtp_password", "") or "")
         settings["smtp_from_address"] = str(new_settings.get("smtp_from_address", "") or "").strip()
+        settings["public_base_url"] = str(new_settings.get("public_base_url", "") or "").strip()
         settings["email_actions"] = normalize_email_actions(
             new_settings.get("email_actions", DEFAULT_SETTINGS.get("email_actions"))
         )

@@ -10,6 +10,9 @@
 # ============================================================
 
 from version import APP_VERSION
+import click
+from chat_reminders import create_chat_read_token, mark_chat_read, send_chat_reminders, unread_chat_times
+from schema_utils import ensure_chat_reminder_schema
 from gcode_metadata import extract_gcode_metadata
 from datetime import datetime, timedelta
 from email.utils import getaddresses
@@ -212,6 +215,8 @@ except Exception as exc:
 # ============================================================
 
 app = Flask(__name__)
+app.jinja_env.globals["chat_read_token"] = lambda order_id, message_id: create_chat_read_token(
+    app, order_id, current_user.id, message_id)
 
 # Basis-Verzeichnis (Root des Projekts)
 BASE_DIR = Path(__file__).resolve().parent
@@ -2238,6 +2243,7 @@ with app.app_context():
     ensure_new_order_notification_schema()
     ensure_order_print_jobs_table()
     ensure_order_read_status_table()
+    ensure_chat_reminder_schema()
     ensure_order_appointment_requests_table()
     ensure_announcements_table()
     ensure_announcement_reads_table()
@@ -2776,6 +2782,16 @@ def init_db():
     """Initialisiert die Datenbank (einmalig ausf├╝hren)."""
     db.create_all()
     print("Datenbank initialisiert.")
+
+
+@app.cli.command("send-chat-reminders")
+@click.option("--dry-run", is_flag=True, help="Report due reminders without sending or recording deliveries.")
+def send_chat_reminders_command(dry_run):
+    """Send personal digests for messages unread for at least 24 hours."""
+    result = send_chat_reminders(app, dry_run=dry_run)
+    click.echo(result)
+    if result["failed"]:
+        raise click.ClickException("One or more chat reminders failed; see server logs.")
 
 
 @app.cli.command("create-admin")
@@ -3462,6 +3478,7 @@ def profile():
         if theme_mode not in {"light", "dark"}:
             theme_mode = "light"
         status_email_enabled = bool(request.form.get("status_email_enabled"))
+        chat_email_enabled = bool(request.form.get("chat_email_enabled"))
         pickup_hours_enabled = bool(request.form.get("pickup_hours_enabled"))
         pickup_hours_text = (request.form.get("pickup_hours_text") or "").strip() or None
         pickup_contact_enabled = bool(request.form.get("pickup_contact_enabled"))
@@ -3489,6 +3506,7 @@ def profile():
                 user.language = language
                 user.theme_mode = theme_mode
                 user.status_email_enabled = status_email_enabled
+                user.chat_email_enabled = chat_email_enabled
                 if user.role in {"admin", "worker"}:
                     user.dashboard_hide_completed = bool(request.form.get("dashboard_hide_completed"))
                     user.pickup_hours_enabled = pickup_hours_enabled
@@ -5787,49 +5805,14 @@ def order_detail(order_id):
             flash(trans("flash_video_deleted"), "info")
             return order_detail_redirect("files")
 
-    # --- Ungelesene Nachrichten vor Read-Update pruefen ---------------------
+    # Opening unrelated order sections must not acknowledge the chat.
     read_status = OrderReadStatus.query.filter_by(
-        order_id=order.id,
-        user_id=current_user.id,
-    ).first()
-
-    previous_last_read = read_status.last_read_at if read_status else None
-    latest_message_at = (
-        db.session.query(func.max(OrderMessage.created_at))
-        .filter(OrderMessage.order_id == order.id)
-        .scalar()
-    )
-    expand_chat_panel = bool(
-        latest_message_at and (previous_last_read is None or latest_message_at > previous_last_read)
-    )
-
-    # --- Lese-Status aktualisieren (GET + nach POST-Redirect) --------------
-    now = datetime.utcnow()
-
-    if read_status is None:
-        read_status = OrderReadStatus(
-            order_id=order.id,
-            user_id=current_user.id,
-            last_read_at=now,
-        )
-        db.session.add(read_status)
-        app.logger.debug(
-            f"[order_detail] Created new read status for order={order.id}, user={current_user.email}"
-        )
-    else:
-        read_status.last_read_at = now
-        app.logger.debug(
-            f"[order_detail] Updated read status for order={order.id}, user={current_user.email}"
-        )
-
-    db.session.commit()
-
-    # Zus├ñtzlich in Session merken (pro User, pro Order)
-    session_key = f"order_last_read_{order.id}"
-    session[session_key] = now.isoformat()
-    app.logger.debug(
-        f"[order_detail] Session last_read set for order={order.id}, key={session_key}, value={session[session_key]}"
-    )
+        order_id=order.id, user_id=current_user.id).first()
+    last_read_id = read_status.last_read_message_id if read_status else 0
+    expand_chat_panel = OrderMessage.query.filter(
+        OrderMessage.order_id == order.id,
+        OrderMessage.user_id != current_user.id,
+        OrderMessage.id > last_read_id).first() is not None
 
     messages = order.messages
 
@@ -6014,7 +5997,23 @@ def order_messages_fragment(order_id):
         abort(403)
 
     messages = order.messages
-    return render_template("order_messages_fragment.html", messages=messages)
+    return render_template("order_messages_fragment.html", messages=messages, order=order)
+
+
+@app.route("/orders/<int:order_id>/messages/read", methods=["POST"])
+@login_required
+def order_messages_read(order_id):
+    order = Order.query.get_or_404(order_id)
+    if not can_view_order(order, current_user):
+        abort(403)
+    data = (request.get_json(silent=True) or {}) if request.is_json else request.form
+    if not isinstance(data, dict) and request.is_json:
+        abort(400)
+    if not mark_chat_read(app, order.id, current_user.id, data.get("token", "")):
+        abort(400)
+    if request.is_json:
+        return jsonify(ok=True)
+    return redirect(url_for("order_detail", order_id=order.id, tab="communication"))
 
 
 @app.route("/orders/<int:order_id>/images/<int:image_id>/thumbnail")
@@ -7054,51 +7053,7 @@ def dashboard():
 
     app.logger.debug(f"[dashboard] print_job_counts: {print_job_counts}")
 
-    # 3) Latest message per order (Zeitstempel der letzten Nachricht)
-    latest_messages = (
-        db.session.query(
-            OrderMessage.order_id,
-            func.max(OrderMessage.created_at).label("latest_created"),
-        )
-        .filter(OrderMessage.order_id.in_(order_ids))
-        .group_by(OrderMessage.order_id)
-        .all()
-    )
-    latest_by_order = {order_id: latest_created for order_id, latest_created in latest_messages}
-    app.logger.debug(f"[dashboard] latest_by_order: {latest_by_order}")
-
-    # 4) Persistente Read-Zeitpunkte aus der Datenbank holen (pro Order)
-    read_by_order = {}
-    if order_ids:
-        read_rows = (
-            OrderReadStatus.query
-            .filter(
-                OrderReadStatus.user_id == current_user.id,
-                OrderReadStatus.order_id.in_(order_ids),
-            )
-            .all()
-        )
-        read_by_order = {entry.order_id: entry.last_read_at for entry in read_rows}
-
-    app.logger.debug(f"[dashboard] read_by_order (database): {read_by_order}")
-
-    # 5) "last_new_message" pro Order berechnen (f├╝r "new message"-Badge)
-    last_new_message = {}
-    for o in paginated_orders:
-        latest = latest_by_order.get(o.id)      # datetime oder None
-        last_read = read_by_order.get(o.id)     # datetime oder None
-
-        if latest is None:
-            last_new_message[o.id] = None
-        else:
-            if last_read is None or latest > last_read:
-                last_new_message[o.id] = latest
-            else:
-                last_new_message[o.id] = None
-
-        app.logger.debug(
-            f"[dashboard] Computed last_new_message for order {o.id}: {last_new_message[o.id]!r}"
-        )
+    last_new_message = unread_chat_times(current_user.id, order_ids)
 
     announcements = Announcement.query.order_by(Announcement.created_at.desc()).all()
     announcement_reads = AnnouncementRead.query.filter_by(user_id=current_user.id).all()

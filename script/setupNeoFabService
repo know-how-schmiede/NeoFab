@@ -107,6 +107,7 @@ systemctl daemon-reload
 read -r -p "Enable and start service now? (Y/n): " START_NOW || true
 if [[ ! "$START_NOW" =~ ^[Nn] ]]; then
   systemctl enable --now "$SERVICE_NAME"
+  bash "$APP_HOME/script/setupChatReminders" "$APP_USER" "$APP_HOME" "$SERVICE_NAME" "$FLASK_ENV"
 fi
 
 cat <<EOF

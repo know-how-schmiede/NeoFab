@@ -1,4 +1,10 @@
 {% if messages %}
+    {% set last_message_id = messages|map(attribute='id')|max %}
+    <form method="post" action="{{ url_for('order_messages_read', order_id=order.id) }}"
+          data-chat-read data-last-message-id="{{ last_message_id }}">
+      <input type="hidden" name="token" value="{{ chat_read_token(order.id, last_message_id) }}">
+      <noscript><button class="btn btn-sm btn-outline-secondary mb-2" type="submit">{{ t('chat_mark_read') }}</button></noscript>
+    </form>
     {% for msg in messages %}
         {% set is_admin = (msg.user.role == 'admin') %}
 

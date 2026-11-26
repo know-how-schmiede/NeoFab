@@ -28,6 +28,7 @@ from sqlalchemy.exc import OperationalError
 from werkzeug.utils import secure_filename
 
 from auth_utils import roles_required
+from chat_reminders import normalize_public_url
 from audit_logs import (
     DELETE_LOG_FILE,
     delete_log_file,
@@ -71,6 +72,7 @@ from models import (
     CostCenter,
     Material,
     NewOrderEmailDelivery,
+    ChatEmailDelivery,
     TrainingPlaylist,
     TrainingVideo,
     User,
@@ -540,6 +542,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
 
     def _delete_order_from_database(order: Order) -> dict[str, int]:
         order_id = order.id
+        ChatEmailDelivery.query.filter_by(order_id=order_id).delete(synchronize_session=False)
         deleted_counts = {
             "order_read_status": OrderReadStatus.query.filter_by(order_id=order_id).delete(synchronize_session=False),
             "order_messages": OrderMessage.query.filter_by(order_id=order_id).delete(synchronize_session=False),
@@ -998,8 +1001,11 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                 smtp_user = (request.form.get("smtp_user") or "").strip()
                 smtp_password = request.form.get("smtp_password") or ""
                 smtp_from_address = (request.form.get("smtp_from_address") or "").strip()
+                public_base_url = (request.form.get("public_base_url") or "").strip()
 
-                if not smtp_host or not smtp_port or not smtp_from_address:
+                if public_base_url and not normalize_public_url(public_base_url):
+                    flash(trans("flash_public_base_url_invalid"), "danger")
+                elif not smtp_host or not smtp_port or not smtp_from_address:
                     flash(trans("flash_email_required_fields"), "danger")
                 else:
                     try:
@@ -1013,6 +1019,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                                 "smtp_user": smtp_user,
                                 "smtp_password": smtp_password,
                                 "smtp_from_address": smtp_from_address,
+                                "public_base_url": normalize_public_url(public_base_url),
                             }
                         )
                         save_app_settings(current_app, updated_settings)
@@ -1452,6 +1459,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                 "smtp_user": settings.get("smtp_user", ""),
                 "smtp_password": settings.get("smtp_password", ""),
                 "smtp_from_address": settings.get("smtp_from_address", ""),
+                "public_base_url": settings.get("public_base_url", ""),
                 "email_actions": normalize_email_actions(settings.get("email_actions")),
                 "status_messages": {
                     "order": {
@@ -1520,6 +1528,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                 "smtp_user",
                 "smtp_password",
                 "smtp_from_address",
+                "public_base_url",
                 "email_actions",
                 "imprint_markdown",
                 "privacy_markdown",
@@ -1806,6 +1815,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                     "last_login_at": u.last_login_at.isoformat() if u.last_login_at else "",
                     "is_active": bool(u.is_active),
                     "status_email_enabled": bool(getattr(u, "status_email_enabled", True)),
+                    "chat_email_enabled": bool(u.chat_email_enabled),
                     "pickup_hours_enabled": bool(getattr(u, "pickup_hours_enabled", False)),
                     "pickup_hours_text": getattr(u, "pickup_hours_text", "") or "",
                     "pickup_contact_enabled": bool(getattr(u, "pickup_contact_enabled", False)),
@@ -1883,6 +1893,8 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                 entry.get("status_email_enabled", getattr(user, "status_email_enabled", True)),
                 True,
             )
+            user.chat_email_enabled = coerce_bool(
+                entry.get("chat_email_enabled", getattr(user, "chat_email_enabled", True)), True)
             user.pickup_hours_enabled = coerce_bool(
                 entry.get("pickup_hours_enabled", getattr(user, "pickup_hours_enabled", False)),
                 False,
@@ -2265,6 +2277,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
         previous_deleted_at = user.deleted_at.isoformat() if user.deleted_at else None
         user.is_active = False
         user.deleted_at = datetime.utcnow()
+        ChatEmailDelivery.query.filter_by(user_id=user.id).delete(synchronize_session=False)
         db.session.commit()
         write_audit_log(
             current_app,

@@ -1,5 +1,24 @@
 # Timeline NeoFab
 
+## Version 0.9.71
+
+Persoenliche E-Mail-Sammelmail fuer seit mindestens 24 Stunden ungelesene Chat-Nachrichten an Auftraggeber und zustaendige Mitarbeiter beziehungsweise Admins gemaess Kategorie- und Bereichsauswahl
+Nachrichten werden je Benutzer einmal erinnert; eigene Nachrichten, archivierte Auftraege und inaktive oder geloeschte Benutzer sind ausgeschlossen
+Sammelmails enthalten nach Auftrag gruppierte Absender, Zeitpunkte, Textvorschauen bis 200 Zeichen und Direktlinks zum Chat in der Sprache des Empfaengers
+Lesebestaetigung erst bei sichtbarem Chat im aktiven Browserfenster statt beim blossen Oeffnen des Auftrags; Dashboard und Versand verwenden denselben Nachrichten-ID-Lesestand
+Signierte Lesebestaetigung fuer den angezeigten Nachrichtenstand verhindert das Mitlesen spaeter eingegangener Nachrichten; ohne JavaScript steht eine manuelle Gelesen-Aktion bereit
+Globale E-Mail-Aktion, unabhaengige Profileinstellung und konfigurierbare oeffentliche NeoFab-Adresse auf Deutsch, Englisch und Franzoesisch ergaenzt; ohne gueltige Adresse oder SMTP-Konfiguration erfolgt kein Versand
+Wiederholbare SQLite-Migration uebernimmt vorhandene Lesestaende und schliesst Nachrichten vor Einfuehrung der Funktion vom Versand aus; Zustellnachweise werden beim Loeschen von Auftrag oder Benutzer entfernt
+CLI send-chat-reminders mit Pruefmodus --dry-run und systemd-Timer alle 15 Minuten ergaenzt; Dienstinstallation und Update integrieren die Einrichtung einschliesslich Konfigurationsumgebung des Webdienstes
+Versandfehler bleiben fuer spaetere Versuche offen; parallele Versandlaeufe werden serialisiert und erfolgreiche Zustellungen dauerhaft gespeichert
+Geprueft: alle 20 neuen Python-Tests erfolgreich, einschliesslich 24-Stunden-Grenze, Empfaengerfilter, Sammelmail, Sprachwahl, Lesebestaetigung, Parallelversand, SMTP-Fehler, CLI, Profileinstellung, Admin-Konfiguration, Bereinigung und Migration einer bestehenden SQLite-Datei
+Alle 7 JavaScript-Tests fuer versteckte Chats, Hintergrund-Tabs, fehlenden Fensterfokus, neue Nachrichten, beide Chatbereiche und Wiederholung fehlgeschlagener Lesebestaetigungen erfolgreich
+Gesamtlauf: 69 von 70 Python-Tests erfolgreich; bekannter Umlautfehler im Erwartungstext eines Admin-Loeschtests weiterhin vorhanden
+Python-, Jinja-, JSON- und Bash-Syntax, konsistente Versionsangaben und git diff --check geprueft; reales Chatfragment mit signierter Lesebestaetigung gerendert
+Kein echter SMTP-Versand und kein produktiver systemd-Timer gestartet; visueller Browsertest wegen nicht verfuegbarem Browserzugriff nicht durchgefuehrt
+
+Version in Anwendung und README auf 0.9.71 angehoben
+
 ## Version 0.9.70
 
 Dateidialog und Upload-Pruefung akzeptieren Bambu-Studio-/OrcaSlicer-Druckdateien im Format .gcode.3mf und .3mf fuer Dokumentation und Kostenermittlung

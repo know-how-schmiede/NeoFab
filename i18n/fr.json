@@ -1,4 +1,12 @@
 {
+  "chat_mark_read": "Marquer comme lu",
+  "profile_chat_email_label": "Rappels par e-mail des chats non lus",
+  "profile_chat_email_help": "Un récapitulatif unique avec aperçus lorsque les messages restent non lus pendant au moins 24 heures. Vos propres messages sont exclus.",
+  "public_base_url_label": "Adresse publique de NeoFab",
+  "public_base_url_help": "Adresse complète, p. ex. https://neofab.example.org. Requise pour les liens des rappels. La vérification périodique doit être configurée sur le serveur.",
+  "flash_public_base_url_invalid": "Saisissez une adresse HTTP/HTTPS valide sans identifiants, paramètres de recherche ni fragment.",
+  "email_action_unread_chat": "Messages de chat non lus",
+  "email_action_unread_chat_desc": "Récapitulatif personnel au propriétaire et à l'équipe responsable après 24 heures ; chaque message est rappelé une fois. Nécessite SMTP, une adresse publique et une vérification périodique.",
   "dashboard_hide_completed": "Masquer les commandes terminées",
   "admin_orders_invert": "Inverser la sélection",
   "admin_orders_bulk_archive": "Archiver la sélection",
