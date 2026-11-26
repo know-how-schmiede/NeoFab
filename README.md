@@ -60,7 +60,7 @@ The application is built for multilingual use with English as the default langua
   Print jobs can calculate machine, material, quantity, and setup costs from printer profiles, filament materials, G-code metadata, and manually maintained print parameters.
 
 - **G-code metadata extraction**
-  G-code uploads can extract print duration, filament length, and filament weight from slicer comments. Missing values can also be filled later when opening an order.
+  G-code uploads can extract print duration, filament length, and filament weight from slicer comments. Bambu Studio / OrcaSlicer `.gcode.3mf` and `.3mf` files are also accepted for documentation and cost calculation: slice metadata and embedded G-code headers are read, and values across sliced plates are summed. Unsliced projects without print statistics require manual values. Printer control remains in the slicer. Missing values can also be filled later when opening an order.
 
 - **Order list summaries**
   Order lists show compact print job status badges for total jobs, jobs in progress, completed jobs, and failed jobs.
@@ -146,7 +146,7 @@ The main scripts are:
 
 ## Current Version
 
-Current application version: **0.9.69**
+Current application version: **0.9.70**
 
 Recent changes include plotter master data, default paper per plotter type, ink cost per square meter, poster coverage analysis, and clearer poster size badges for plotter orders.
 

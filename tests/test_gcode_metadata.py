@@ -1,10 +1,12 @@
 """Run with: python3 -m unittest discover -s tests -v"""
 from pathlib import Path
+from io import BytesIO
 import struct
 import sys
 import tempfile
 import unittest
 import zlib
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "neofab"))
 from gcode_metadata import GCODE_METADATA_SCAN_BYTES, extract_gcode_metadata
@@ -13,6 +15,26 @@ from gcode_metadata import GCODE_METADATA_SCAN_BYTES, extract_gcode_metadata
 STATS = (b"filament used [mm]=0.00, 8604.24, 0.00, 0.00, 0.00\n"
          b"filament used [g]=0.00, 25.66, 0.00, 0.00, 0.00\n"
          b"estimated printing time (normal mode)=55m 2s\n")
+
+BAMBU_STATS = (b"; model printing time: 22m 40s; total estimated time: 28m 55s\n"
+               b"; total filament length [mm] : 3000.00, 357.67\n"
+               b"; total filament weight [g] : 9.00, 1.18\n")
+
+
+def archive_data(entries, compression=zipfile.ZIP_DEFLATED):
+    data = BytesIO()
+    with zipfile.ZipFile(data, "w", compression=compression) as archive:
+        for name, payload in entries.items():
+            archive.writestr(name, payload)
+    return data.getvalue()
+
+
+def slice_plate(index=1, seconds="1735", weight="10.18"):
+    return (f'<plate><metadata key="index" value="{index}"/>'
+            f'<metadata key="prediction" value="{seconds}"/>'
+            f'<metadata key="weight" value="{weight}"/>'
+            '<filament id="1" used_m="3.00" used_g="9.00"/>'
+            '<filament id="4" used_m="0.36" used_g="1.18"/></plate>')
 
 
 def block(kind, data, compression=0, checksum=True):
@@ -95,6 +117,63 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(self.parse(b"; estimated first layer printing time = 4m\n"
                                     b"; estimated printing time = 55m\n", ".gcode"),
                          {"duration_min": 55})
+
+    def test_bambu_text_uses_total_time_and_all_filaments(self):
+        result = self.parse(BAMBU_STATS, ".gcode")
+        self.assertEqual(result["duration_min"], 29)
+        self.assertAlmostEqual(result["filament_m"], 3.35767)
+        self.assertAlmostEqual(result["filament_g"], 10.18)
+
+    def test_bambu_and_orca_3mf_headers(self):
+        for suffix in (".gcode.3mf", ".3mf", ".GCODE.3MF"):
+            for compression in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                with self.subTest(suffix=suffix, compression=compression):
+                    data = archive_data({"Metadata/plate_1.gcode": BAMBU_STATS}, compression)
+                    self.assertEqual(self.parse(data, suffix), self.parse(BAMBU_STATS, ".gcode"))
+
+    def test_3mf_xml_totals_take_priority_without_double_counting(self):
+        result = self.parse(archive_data({
+            "Metadata/slice_info.config": '<config>' + slice_plate() + '</config>',
+            "Metadata/plate_1.gcode": BAMBU_STATS,
+            "Metadata/plate_1.png": b"not metadata",
+        }), ".gcode.3mf")
+        self.assertEqual(result, {"duration_min": 29, "filament_m": 3.36, "filament_g": 10.18})
+
+    def test_3mf_multiple_plates_and_filaments(self):
+        result = self.parse(archive_data({
+            "Metadata/slice_info.config": '<config>' + slice_plate() + slice_plate(2) + '</config>',
+        }), ".3mf")
+        self.assertEqual(result, {"duration_min": 58, "filament_m": 6.72, "filament_g": 20.36})
+
+    def test_3mf_missing_xml_values_fall_back_to_gcode(self):
+        xml = '<config>' + slice_plate().replace('value="1735"', 'value="NaN"') + '</config>'
+        result = self.parse(archive_data({"Metadata/slice_info.config": xml,
+                                          "Metadata/plate_1.gcode": BAMBU_STATS}), ".3mf")
+        self.assertEqual(result["duration_min"], 29)
+        self.assertEqual(result["filament_g"], 10.18)
+
+    def test_3mf_incomplete_plate_does_not_publish_partial_totals(self):
+        result = self.parse(archive_data({"Metadata/plate_1.gcode": BAMBU_STATS,
+                                          "Metadata/plate_2.gcode": b"; total estimated time: 1h\n"}), ".3mf")
+        self.assertEqual(result, {"duration_min": 89})
+
+    def test_3mf_unsliced_corrupt_and_unrelated_files(self):
+        for data in (b"not zip", archive_data({"3D/3dmodel.model": STATS}),
+                     archive_data({"Metadata/slice_info.config": b"<broken"}),
+                     archive_data({"../plate_1.gcode": BAMBU_STATS})):
+            with self.subTest(length=len(data)):
+                self.assertEqual(self.parse(data, ".3mf"), {})
+
+    def test_3mf_bad_or_oversized_xml_can_use_header(self):
+        for xml in (b"<broken", b"x" * (GCODE_METADATA_SCAN_BYTES + 1),
+                    b'<!DOCTYPE config [<!ENTITY x "bad">]><config>&x;</config>'):
+            result = self.parse(archive_data({"Metadata/slice_info.config": xml,
+                                              "Metadata/plate_1.gcode": BAMBU_STATS}), ".3mf")
+            self.assertEqual(result["duration_min"], 29)
+
+    def test_3mf_toolpath_scan_is_bounded(self):
+        data = b"G1 X0\n" * GCODE_METADATA_SCAN_BYTES + BAMBU_STATS
+        self.assertEqual(self.parse(archive_data({"Metadata/plate_1.gcode": data}), ".3mf"), {})
 
 
 if __name__ == "__main__":

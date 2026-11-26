@@ -60,7 +60,7 @@ Die Anwendung ist fuer mehrsprachige Nutzung ausgelegt. Englisch ist die Standar
   Druckauftraege koennen Maschinen-, Material-, Mengen- und Ruestkosten aus Druckerprofilen, Filament-Materialien, G-Code-Metadaten und manuell gepflegten Druckparametern berechnen.
 
 - **G-Code-Metadatenanalyse**
-  G-Code-Uploads koennen Druckdauer, Filamentlaenge und Filamentgewicht aus Slicer-Kommentaren auslesen. Fehlende Werte koennen auch spaeter beim Oeffnen eines Auftrags ergaenzt werden.
+  G-Code-Uploads koennen Druckdauer, Filamentlaenge und Filamentgewicht aus Slicer-Kommentaren auslesen. Fuer Dokumentation und Kostenermittlung werden auch Bambu-Studio-/OrcaSlicer-Dateien im Format `.gcode.3mf` und `.3mf` akzeptiert: Slice-Metadaten und eingebettete G-Code-Kopfdaten werden ausgewertet und die Werte geslicter Druckplatten summiert. Ungeslicte Projekte ohne Druckstatistik erfordern manuelle Angaben. Die Druckersteuerung erfolgt weiterhin im Slicer. Fehlende Werte koennen auch spaeter beim Oeffnen eines Auftrags ergaenzt werden.
 
 - **Auftragslisten-Zusammenfassungen**
   Auftragslisten zeigen kompakte Status-Badges fuer Druckauftraege: Gesamtanzahl, laufende Drucke, abgeschlossene Drucke und fehlgeschlagene Drucke.
@@ -146,7 +146,7 @@ Die wichtigsten Skripte sind:
 
 ## Aktuelle Version
 
-Aktuelle Anwendungsversion: **0.9.69**
+Aktuelle Anwendungsversion: **0.9.70**
 
 Zu den letzten Aenderungen gehoeren Plotter-Stammdaten, Standardpapier je Plotter-Typ, Tintenkosten pro Quadratmeter, Deckungsgradanalyse und klarere Plakatgroessen-Badges fuer Plotter-Auftraege.
 

@@ -1,5 +1,19 @@
 # Timeline NeoFab
 
+## Version 0.9.70
+
+Dateidialog und Upload-Pruefung akzeptieren Bambu-Studio-/OrcaSlicer-Druckdateien im Format .gcode.3mf und .3mf fuer Dokumentation und Kostenermittlung
+Druckzeit und Filamentverbrauch werden aus Metadata/slice_info.config und ersatzweise aus eingebetteten G-Code-Kopfdaten gelesen; das Archiv bleibt unveraendert gespeichert
+Mehrere Filamente und geslicte Druckplatten werden summiert; unvollstaendige Plattenwerte werden nicht als Gesamtsumme uebernommen und vorhandene manuelle Angaben bleiben erhalten
+Bambu-G-Code-Kommentare fuer Gesamtzeit, Gesamtfilamentlaenge und Gesamtfilamentgewicht werden ausgewertet, ohne Modellzeit und Gesamtzeit zu addieren
+Archivdaten werden ohne Entpacken auf das Dateisystem mit begrenztem Leseumfang analysiert; ungeslicte Projekte ohne Druckstatistik koennen mit manuellen Werten dokumentiert werden
+Hilfetexte und Dateibeschriftungen auf Deutsch, Englisch und Franzoesisch ergaenzt; Druckersteuerung erfolgt weiterhin ueber den Slicer
+Geprueft: alle 20 Metadatentests einschliesslich lokaler Prusa-XL-BGCODE-Datei sowie 5 neue Uploadtests mit isolierter Datenbank erfolgreich; Upload, unveraenderte Dateiablage, Kosteneingabewerte, manuelle Angaben und spaetere Metadatenergaenzung abgedeckt
+Gesamtlauf: 29 Tests erfolgreich; Admin-Sammelaktionen und Auftragsbenachrichtigungen wegen lokalem Cryptography-DLL-Importfehler nicht ausfuehrbar (Store-Python startet nicht; Ersatzinterpreter verwendet vorhandene Pakete)
+Python-, Jinja- und JSON-Syntax, konsistente Versionsangaben und git diff --check geprueft; kein visueller Browsertest und kein Test mit echtem BambuLab-Drucker oder frisch exportierter Bambu-Studio-Datei durchgefuehrt
+
+Version in Anwendung und README auf 0.9.70 angehoben
+
 ## Version 0.9.69
 
 E-Mails zu neuen Auftraegen beruecksichtigen zusaetzlich zur Kategoriezuordnung die im Profil ausgewaehlten Bereiche von Mitarbeitern und Admins

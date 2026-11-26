@@ -5335,7 +5335,7 @@ def order_detail(order_id):
 
             _, ext = os.path.splitext(safe_name)
             ext = ext.lower().lstrip(".")
-            allowed_ext = {"gcode", "gco", "gc", "bgcode"}
+            allowed_ext = {"gcode", "gco", "gc", "bgcode", "3mf"}
             if ext not in allowed_ext:
                 flash(trans("flash_print_job_invalid_file"), "warning")
                 return order_detail_redirect("print-jobs")
