@@ -69,7 +69,7 @@ Die Anwendung ist fuer mehrsprachige Nutzung ausgelegt. Englisch ist die Standar
   Die Dashboard-Auftragsliste unterstuetzt kombinierte Filter fuer Kategorie, Bereich und Status, eine persistente Freitextsuche, gespeicherte Browser-Session-Filter, sortierbare Spalten, Seitennavigation sowie systemweit konfigurierbare Sichtbarkeit und Reihenfolge der Dashboard-Spalten.
 
 - **Integrierte Nachrichten**
-  Eingebaute Kommunikation zwischen Benutzern und Admins, Gelesen-Bestaetigung bei sichtbarem Chat und persoenliche Sammelmails fuer seit 24 Stunden ungelesene Nachrichten. Benoetigt SMTP, eine oeffentliche NeoFab-Adresse und einen regelmaessigen Aufruf; die Dienstskripte richten einen 15-Minuten-Timer ein. Siehe [Einrichtung der Chat-Erinnerungen](doku/Chat_Erinnerungen.md).
+  Eingebaute Kommunikation zwischen Benutzern und Admins, Gelesen-Bestaetigung bei sichtbarem Chat und persoenliche Sammelmails nach einer einstellbaren Wartezeit in Minuten (Standard: 1440 = 24 Stunden; zum Testen z. B. 15). Benoetigt SMTP, eine oeffentliche NeoFab-Adresse und einen regelmaessigen Aufruf; die Dienstskripte richten einen 15-Minuten-Timer ein. Siehe [Einrichtung der Chat-Erinnerungen](doku/Chat_Erinnerungen.md).
 
 - **Benachrichtigungssteuerung**
   Status-E-Mails, Begruessungs-E-Mails, Aktivierungslinks, Passwort-Reset-Links, SMTP-Tests, Mitteilungen und wichtige Nachrichten koennen ueber Anwendungseinstellungen und Benutzerpraeferenzen gesteuert werden.

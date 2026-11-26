@@ -69,7 +69,7 @@ The application is built for multilingual use with English as the default langua
   The dashboard order list supports combined filters for category, area, and status, a persistent free-text search, saved browser-session filter state, sortable columns, pagination, and system-wide dashboard column visibility and ordering.
 
 - **Integrated messaging**
-  Built-in communication between users and admins, read receipts when the chat is visible, and personal email digests for messages unread for 24 hours. Requires SMTP, a public NeoFab URL and a periodic job; the service setup/update scripts install a 15-minute timer. See [chat reminder setup](doku/Chat_Erinnerungen.md).
+  Built-in communication between users and admins, read receipts when the chat is visible, and personal email digests after a configurable unread delay in minutes (default: 1440 = 24 hours; e.g. 15 for testing). Requires SMTP, a public NeoFab URL and a periodic job; the service setup/update scripts install a 15-minute timer. See [chat reminder setup](doku/Chat_Erinnerungen.md).
 
 - **Notification controls**
   Status emails, welcome emails, activation links, password reset links, SMTP tests, announcements, and high-priority messages can be controlled through the application settings and user preferences.

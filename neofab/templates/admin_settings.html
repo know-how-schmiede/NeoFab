@@ -388,6 +388,14 @@
             <div class="form-text">{{ t('public_base_url_help') }}</div>
           </div>
 
+          <div class="col-md-6">
+            <label for="chat_reminder_delay_minutes" class="form-label">{{ t('chat_reminder_delay_label') }}</label>
+            <input type="number" class="form-control" id="chat_reminder_delay_minutes"
+                   name="chat_reminder_delay_minutes" min="1" max="525600" step="1" required
+                   value="{{ settings.get('chat_reminder_delay_minutes', 1440) }}">
+            <div class="form-text">{{ t('chat_reminder_delay_help') }}</div>
+          </div>
+
           <div class="col-12 d-flex gap-2 align-items-center">
             <button type="submit" class="btn btn-primary">{{ t("btn_save") }}</button>
             <a href="{{ url_for('admin.admin_panel') }}" class="btn btn-secondary">

@@ -68,8 +68,10 @@ def unread_chat_times(user_id, order_ids):
     return result
 
 
-def due_chat_messages(user, now):
+def due_chat_messages(user, now, delay_minutes=None):
     """Current recipient filters mirror new-order category/area notifications."""
+    from config import DEFAULT_SETTINGS, parse_chat_reminder_delay_minutes
+    delay_minutes = parse_chat_reminder_delay_minutes(delay_minutes) or DEFAULT_SETTINGS["chat_reminder_delay_minutes"]
     state = db.session.get(ChatReminderState, 1)
     if not state or not user.is_active or user.deleted_at or not user.chat_email_enabled:
         return []
@@ -92,19 +94,22 @@ def due_chat_messages(user, now):
             .filter(Order.is_archived.is_(False),
                     or_(Order.user_id == user.id, staff), OrderMessage.user_id != user.id,
                     OrderMessage.created_at >= state.introduced_at,
-                    OrderMessage.created_at <= now - timedelta(hours=24),
+                    OrderMessage.created_at <= now - timedelta(minutes=delay_minutes),
                     OrderMessage.id > func.coalesce(read, 0), ~delivered)
             .order_by(Order.id, OrderMessage.created_at, OrderMessage.id).all())
 
 
 def build_chat_digest(user, messages, settings):
+    from config import DEFAULT_SETTINGS, parse_chat_reminder_delay_minutes
     from notifications import _normalize_language, _notification_footer, _user_display_name
     from time_utils import format_app_datetime
     language = _normalize_language(user.language)
+    minutes = (parse_chat_reminder_delay_minutes(settings.get("chat_reminder_delay_minutes"))
+               or DEFAULT_SETTINGS["chat_reminder_delay_minutes"])
     labels = {
-        "de": ("NeoFab: Ungelesene Chat-Nachrichten", "Diese Nachrichten sind seit mindestens 24 Stunden ungelesen.", "Auftrag", "Chat öffnen"),
-        "en": ("NeoFab: Unread chat messages", "These messages have been unread for at least 24 hours.", "Order", "Open chat"),
-        "fr": ("NeoFab : Messages non lus", "Ces messages sont non lus depuis au moins 24 heures.", "Commande", "Ouvrir le chat"),
+        "de": ("NeoFab: Ungelesene Chat-Nachrichten", f"Diese Nachrichten sind seit mindestens {minutes} Minuten ungelesen.", "Auftrag", "Chat öffnen"),
+        "en": ("NeoFab: Unread chat messages", f"These messages have been unread for at least {minutes} minutes.", "Order", "Open chat"),
+        "fr": ("NeoFab : Messages non lus", f"Ces messages sont non lus depuis au moins {minutes} minutes.", "Commande", "Ouvrir le chat"),
     }[language]
     email = EmailMessage()
     email["Subject"], email["From"], email["To"] = labels[0], settings["smtp_from_address"], user.email
@@ -157,7 +162,7 @@ def send_chat_reminders(app, *, dry_run=False, now=None):
                 db.session.rollback()
                 continue
             settings = dict(settings, public_base_url=normalize_public_url(settings["public_base_url"]))
-            messages = due_chat_messages(user, now)
+            messages = due_chat_messages(user, now, settings.get("chat_reminder_delay_minutes"))
             if not messages:
                 db.session.rollback()
                 continue

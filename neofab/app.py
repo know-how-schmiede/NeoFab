@@ -2787,7 +2787,7 @@ def init_db():
 @app.cli.command("send-chat-reminders")
 @click.option("--dry-run", is_flag=True, help="Report due reminders without sending or recording deliveries.")
 def send_chat_reminders_command(dry_run):
-    """Send personal digests for messages unread for at least 24 hours."""
+    """Send personal digests after the configured unread delay in minutes."""
     result = send_chat_reminders(app, dry_run=dry_run)
     click.echo(result)
     if result["failed"]:

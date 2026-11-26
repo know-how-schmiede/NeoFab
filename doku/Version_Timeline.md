@@ -2,7 +2,10 @@
 
 ## Version 0.9.71
 
-Persoenliche E-Mail-Sammelmail fuer seit mindestens 24 Stunden ungelesene Chat-Nachrichten an Auftraggeber und zustaendige Mitarbeiter beziehungsweise Admins gemaess Kategorie- und Bereichsauswahl
+Wartezeit fuer Chat-Erinnerungen in der Administration unter E-Mail in ganzen Minuten einstellbar: Standard 1440 Minuten (24 Stunden), zum Testen beispielsweise 15 Minuten; erlaubter Bereich 1 bis 525600 Minuten
+Einstellung wird gespeichert, beim Konfigurationsimport und -export beruecksichtigt und beim naechsten Versendlauf verwendet; alte oder ungueltige Konfigurationswerte verwenden weiterhin den Standard
+Mailtexte beruecksichtigen die eingestellte Wartezeit; Hilfetexte auf Deutsch, Englisch und Franzoesisch erklaeren die Minutenangabe und den weiterhin 15-minuetigen Pruefzyklus
+Persoenliche E-Mail-Sammelmail fuer nach Ablauf der eingestellten Wartezeit ungelesene Chat-Nachrichten an Auftraggeber und zustaendige Mitarbeiter beziehungsweise Admins gemaess Kategorie- und Bereichsauswahl
 Nachrichten werden je Benutzer einmal erinnert; eigene Nachrichten, archivierte Auftraege und inaktive oder geloeschte Benutzer sind ausgeschlossen
 Sammelmails enthalten nach Auftrag gruppierte Absender, Zeitpunkte, Textvorschauen bis 200 Zeichen und Direktlinks zum Chat in der Sprache des Empfaengers
 Lesebestaetigung erst bei sichtbarem Chat im aktiven Browserfenster statt beim blossen Oeffnen des Auftrags; Dashboard und Versand verwenden denselben Nachrichten-ID-Lesestand
@@ -11,9 +14,9 @@ Globale E-Mail-Aktion, unabhaengige Profileinstellung und konfigurierbare oeffen
 Wiederholbare SQLite-Migration uebernimmt vorhandene Lesestaende und schliesst Nachrichten vor Einfuehrung der Funktion vom Versand aus; Zustellnachweise werden beim Loeschen von Auftrag oder Benutzer entfernt
 CLI send-chat-reminders mit Pruefmodus --dry-run und systemd-Timer alle 15 Minuten ergaenzt; Dienstinstallation und Update integrieren die Einrichtung einschliesslich Konfigurationsumgebung des Webdienstes
 Versandfehler bleiben fuer spaetere Versuche offen; parallele Versandlaeufe werden serialisiert und erfolgreiche Zustellungen dauerhaft gespeichert
-Geprueft: alle 20 neuen Python-Tests erfolgreich, einschliesslich 24-Stunden-Grenze, Empfaengerfilter, Sammelmail, Sprachwahl, Lesebestaetigung, Parallelversand, SMTP-Fehler, CLI, Profileinstellung, Admin-Konfiguration, Bereinigung und Migration einer bestehenden SQLite-Datei
+Geprueft: alle 23 neuen Python-Tests erfolgreich, einschliesslich 24-Stunden- und 15-Minuten-Grenze, konfigurierter Versand samt Mailtext, Speicherung und Validierung der Wartezeit, Empfaengerfilter, Sammelmail, Sprachwahl, Lesebestaetigung, Parallelversand, SMTP-Fehler, CLI, Profileinstellung, Admin-Konfiguration, Bereinigung und Migration einer bestehenden SQLite-Datei
 Alle 7 JavaScript-Tests fuer versteckte Chats, Hintergrund-Tabs, fehlenden Fensterfokus, neue Nachrichten, beide Chatbereiche und Wiederholung fehlgeschlagener Lesebestaetigungen erfolgreich
-Gesamtlauf: 69 von 70 Python-Tests erfolgreich; bekannter Umlautfehler im Erwartungstext eines Admin-Loeschtests weiterhin vorhanden
+Gesamtlauf: 72 von 73 Python-Tests erfolgreich; bekannter Umlautfehler im Erwartungstext eines Admin-Loeschtests weiterhin vorhanden
 Python-, Jinja-, JSON- und Bash-Syntax, konsistente Versionsangaben und git diff --check geprueft; reales Chatfragment mit signierter Lesebestaetigung gerendert
 Kein echter SMTP-Versand und kein produktiver systemd-Timer gestartet; visueller Browsertest wegen nicht verfuegbarem Browserzugriff nicht durchgefuehrt
 

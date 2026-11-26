@@ -55,8 +55,8 @@ class ChatReminderTests(unittest.TestCase):
         db.session.commit()
         return message
 
-    def send(self, **kwargs):
-        with patch("config.load_app_settings", return_value=SETTINGS), patch("notifications._send_message") as smtp:
+    def send(self, settings=None, **kwargs):
+        with patch("config.load_app_settings", return_value=settings or SETTINGS), patch("notifications._send_message") as smtp:
             result = send_chat_reminders(self.app, now=NOW, **kwargs)
         return result, smtp
 
@@ -66,6 +66,33 @@ class ChatReminderTests(unittest.TestCase):
         older = self.message(24.001)
         self.message(author=self.owner)
         self.assertEqual([m.id for m in due_chat_messages(self.owner, NOW)], [older.id, due.id])
+
+    def test_configurable_15_minute_boundary(self):
+        self.message(14.99/60)
+        due = self.message(15/60)
+        older = self.message(15.01/60)
+        self.assertEqual([m.id for m in due_chat_messages(self.owner, NOW, 15)], [older.id, due.id])
+        self.assertEqual(due_chat_messages(self.owner, NOW), [])
+
+    def test_dispatch_and_mail_text_use_configured_delay(self):
+        self.message(15/60)
+        result, smtp = self.send(settings={**SETTINGS, "chat_reminder_delay_minutes": 15})
+        self.assertEqual(result["sent"], 1)
+        self.assertIn("15 Minuten", smtp.call_args.args[1].get_content())
+
+    def test_delay_config_roundtrip_defaults_and_validation(self):
+        import config
+        self.assertEqual(config.parse_chat_reminder_delay_minutes("15"), 15)
+        self.assertEqual(config.parse_chat_reminder_delay_minutes(1440), 1440)
+        for invalid in (0, -1, "", "15.5", 15.5, True, "text", 525601):
+            self.assertIsNone(config.parse_chat_reminder_delay_minutes(invalid))
+        with tempfile.TemporaryDirectory() as folder, \
+             patch("config.SETTINGS_FILE", Path(folder)/"settings.json"), \
+             patch("config._settings_cache", None), patch("config._settings_mtime", None):
+            self.assertEqual(config.load_app_settings(self.app, force_reload=True)["chat_reminder_delay_minutes"], 1440)
+            for value, expected in ((15, 15), (1440, 1440), (-1, 1440), ("15.5", 1440)):
+                config.save_app_settings(self.app, {"chat_reminder_delay_minutes": value})
+                self.assertEqual(config.load_app_settings(self.app, force_reload=True)["chat_reminder_delay_minutes"], expected)
 
     def test_historical_archived_and_read_messages_are_excluded(self):
         self.message(73)
@@ -334,17 +361,25 @@ class ChatReminderTests(unittest.TestCase):
             session["_user_id"] = str(self.owner.id)
             session["_fresh"] = True
         data = dict(form_type="email", smtp_host="smtp.test", smtp_port="587",
-                    smtp_from_address="sender@example.test", public_base_url="https://example.test/neofab/")
+                    smtp_from_address="sender@example.test", public_base_url="https://example.test/neofab/",
+                    chat_reminder_delay_minutes="15")
         with patch("routes.admin.load_app_settings", return_value={**DEFAULT_SETTINGS, **SETTINGS}), \
              patch("routes.admin.save_app_settings") as save:
             self.assertEqual(client.post("/admin/settings", data=data).status_code, 302)
             self.assertEqual(save.call_args.args[1]["public_base_url"], "https://example.test/neofab")
+            self.assertEqual(save.call_args.args[1]["chat_reminder_delay_minutes"], 15)
             save.reset_mock()
             data["public_base_url"] = "https://user:pass@example.test"
             # An invalid POST renders the form; replace rendering to avoid unrelated layout setup.
             with patch("routes.admin.render_template", return_value="invalid"):
                 self.assertEqual(client.post("/admin/settings", data=data).status_code, 200)
             save.assert_not_called()
+            data["public_base_url"] = "https://example.test"
+            for invalid in ("0", "-1", "15.5", "", "invalid", "525601"):
+                data["chat_reminder_delay_minutes"] = invalid
+                with patch("routes.admin.render_template", return_value="invalid"):
+                    self.assertEqual(client.post("/admin/settings", data=data).status_code, 200)
+                save.assert_not_called()
         message = self.message(author=self.owner)
         db.session.add(ChatEmailDelivery(user_id=self.worker.id, message_id=message.id, order_id=self.order.id))
         db.session.commit()

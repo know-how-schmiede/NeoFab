@@ -90,6 +90,7 @@ DEFAULT_SETTINGS = {
     "smtp_password_enc": "",
     "smtp_from_address": "",
     "public_base_url": "",
+    "chat_reminder_delay_minutes": 1440,
     "email_actions": DEFAULT_EMAIL_ACTION_SETTINGS.copy(),
     "status_messages": {},
     "imprint_markdown": "",
@@ -116,6 +117,15 @@ def coerce_positive_int(value: Any, fallback: int) -> int:
     except (TypeError, ValueError):
         pass
     return fallback
+
+
+def parse_chat_reminder_delay_minutes(value: Any) -> int | None:
+    """Accept whole minutes from one minute to one year."""
+    try:
+        minutes = int(str(value).strip())
+    except (ValueError, TypeError):
+        return None
+    return minutes if 1 <= minutes <= 525600 else None
 
 
 def coerce_dashboard_rows_per_page(value: Any, fallback: int | None = None) -> int:
@@ -377,6 +387,9 @@ def load_app_settings(app, force_reload: bool = False) -> Dict[str, Any]:
                 )
                 settings["smtp_from_address"] = str(loaded.get("smtp_from_address", "") or "").strip()
                 settings["public_base_url"] = str(loaded.get("public_base_url", "") or "").strip()
+                settings["chat_reminder_delay_minutes"] = (
+                    parse_chat_reminder_delay_minutes(loaded.get("chat_reminder_delay_minutes"))
+                    or DEFAULT_SETTINGS["chat_reminder_delay_minutes"])
                 settings["email_actions"] = normalize_email_actions(
                     loaded.get("email_actions", DEFAULT_SETTINGS.get("email_actions"))
                 )
@@ -465,6 +478,9 @@ def save_app_settings(app, new_settings: Dict[str, Any]) -> Dict[str, Any]:
         settings["smtp_password"] = str(new_settings.get("smtp_password", "") or "")
         settings["smtp_from_address"] = str(new_settings.get("smtp_from_address", "") or "").strip()
         settings["public_base_url"] = str(new_settings.get("public_base_url", "") or "").strip()
+        settings["chat_reminder_delay_minutes"] = (
+            parse_chat_reminder_delay_minutes(new_settings.get("chat_reminder_delay_minutes"))
+            or DEFAULT_SETTINGS["chat_reminder_delay_minutes"])
         settings["email_actions"] = normalize_email_actions(
             new_settings.get("email_actions", DEFAULT_SETTINGS.get("email_actions"))
         )

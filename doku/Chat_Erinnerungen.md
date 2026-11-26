@@ -1,9 +1,10 @@
 # E-Mail-Erinnerungen an ungelesene Chats (ab 0.9.71)
 
-Nachrichten, die seit mindestens 24 Stunden ungelesen sind, werden einmalig per
+Nachrichten, die mindestens die konfigurierte Wartezeit ungelesen sind, werden einmalig per
 persoenlicher Sammelmail mit Vorschauen von maximal 200 Zeichen gemeldet. Die Mail
 fasst alle faelligen Nachrichten nach Auftrag zusammen und verlinkt den Chat.
-Juengere Nachrichten erscheinen erst, wenn auch sie 24 Stunden ungelesen sind.
+Standard sind 1440 Minuten (24 Stunden). Juengere Nachrichten erscheinen erst,
+wenn auch sie die eingestellte Wartezeit erreicht haben.
 Es wird keine KI-Zusammenfassung erstellt.
 
 Empfaenger sind aktive, nicht geloeschte Auftraggeber und zustaendige Mitarbeiter
@@ -23,11 +24,20 @@ Lesestand, Empfaengerzuordnung und Einstellungen erneut geprueft.
 2. Die E-Mail-Aktion **Ungelesene Chat-Nachrichten** ist standardmaessig aktiviert.
    Sie kann global abgeschaltet werden. Benutzer koennen unabhaengig von
    Statusmails im eigenen Profil ihre Chat-Erinnerungen abschalten.
+   Unter E-Mail kann ausserdem die **Wartezeit fuer Chat-Erinnerungen (Minuten)**
+   eingestellt werden: beispielsweise `15` zum Testen oder `1440` fuer 24 Stunden.
+   Erlaubt sind ganze Werte von 1 bis 525600 Minuten (ein Jahr). Aenderungen gelten
+   beim naechsten Lauf, auch fuer bereits wartende neue Nachrichten. Ungueltige
+   Eingaben werden beim Speichern abgewiesen; alte Konfigurationen ohne Wert
+   verwenden weiterhin 1440 Minuten.
 3. Bei Installation oder Update ueber `setupNeoFabService` beziehungsweise
    `upDateNeoFabService` wird ein systemd-Timer installiert und aktiviert.
    Er prueft alle 15 Minuten, auch wenn niemand die Anwendung besucht.
-   Die erste Erinnerung erfolgt daher normalerweise zwischen 24 Stunden und
-   24 Stunden 15 Minuten nach der Nachricht, sofern der Dienst verfuegbar ist.
+   Die erste Erinnerung erfolgt daher normalerweise zwischen der eingestellten
+   Wartezeit und bis zu 15 Minuten spaeter, sofern der Dienst verfuegbar ist.
+   Bei einer Wartezeit von 15 Minuten ist der Versand nach etwa 15 bis 30 Minuten
+   zu erwarten. Fuer einen gezielten Test kann nach Ablauf der Wartezeit der
+   unten beschriebene CLI-Befehl manuell ausgefuehrt werden.
 
 Fuer vorhandene Dienste kann der Timer gesondert eingerichtet werden:
 

@@ -49,6 +49,7 @@ from config import (
     coerce_bool,
     coerce_time_display_offset_hours,
     coerce_positive_int,
+    parse_chat_reminder_delay_minutes,
     load_app_settings,
     normalize_registration_domains,
     normalize_dashboard_columns,
@@ -1002,8 +1003,12 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                 smtp_password = request.form.get("smtp_password") or ""
                 smtp_from_address = (request.form.get("smtp_from_address") or "").strip()
                 public_base_url = (request.form.get("public_base_url") or "").strip()
+                chat_reminder_delay_minutes = parse_chat_reminder_delay_minutes(
+                    request.form.get("chat_reminder_delay_minutes", settings.get("chat_reminder_delay_minutes", 1440)))
 
-                if public_base_url and not normalize_public_url(public_base_url):
+                if chat_reminder_delay_minutes is None:
+                    flash(trans("flash_chat_reminder_delay_invalid"), "danger")
+                elif public_base_url and not normalize_public_url(public_base_url):
                     flash(trans("flash_public_base_url_invalid"), "danger")
                 elif not smtp_host or not smtp_port or not smtp_from_address:
                     flash(trans("flash_email_required_fields"), "danger")
@@ -1020,6 +1025,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                                 "smtp_password": smtp_password,
                                 "smtp_from_address": smtp_from_address,
                                 "public_base_url": normalize_public_url(public_base_url),
+                                "chat_reminder_delay_minutes": chat_reminder_delay_minutes,
                             }
                         )
                         save_app_settings(current_app, updated_settings)
@@ -1460,6 +1466,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                 "smtp_password": settings.get("smtp_password", ""),
                 "smtp_from_address": settings.get("smtp_from_address", ""),
                 "public_base_url": settings.get("public_base_url", ""),
+                "chat_reminder_delay_minutes": settings.get("chat_reminder_delay_minutes", 1440),
                 "email_actions": normalize_email_actions(settings.get("email_actions")),
                 "status_messages": {
                     "order": {
@@ -1529,6 +1536,7 @@ def create_admin_blueprint(get_translator: Callable[[], Optional[Callable[[str],
                 "smtp_password",
                 "smtp_from_address",
                 "public_base_url",
+                "chat_reminder_delay_minutes",
                 "email_actions",
                 "imprint_markdown",
                 "privacy_markdown",
