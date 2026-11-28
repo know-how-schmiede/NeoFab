@@ -1,4 +1,7 @@
 {
+  "order_reupload_badge": "Nachtrag",
+  "order_reupload_hint": "Neue Inhalte nach Abschluss hinzugefügt. Bitte erneut bearbeiten und bei Bedarf nachdrucken.",
+  "flash_order_reopened": "Der abgeschlossene Auftrag wurde wegen neuer Inhalte wieder auf In Bearbeitung gesetzt.",
   "chat_mark_read": "Als gelesen markieren",
   "profile_chat_email_label": "E-Mail-Erinnerungen an ungelesene Chats",
   "profile_chat_email_help": "Einmalige Sammelmail mit Textvorschauen nach der in der Administration festgelegten Wartezeit. Eigene Nachrichten werden ausgeschlossen.",

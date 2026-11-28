@@ -56,6 +56,9 @@
       Order #{{ order.id }} - {{ order.title }}
     </h2>
     <div class="d-flex align-items-center gap-2">
+      {% if order.has_reupload %}
+        <span class="badge bg-warning text-dark" title="{{ t('order_reupload_hint') }}"><i class="bi bi-arrow-repeat me-1"></i>{{ t('order_reupload_badge') }}</span>
+      {% endif %}
       {% if order.status not in ['completed', 'cancelled'] and (current_user.role == 'admin' or order.user_id == current_user.id) %}
         <form method="post" class="d-inline" onsubmit="return confirm('{{ t('confirm_cancel_order') }}');">
           <input type="hidden" name="action" value="cancel_order">

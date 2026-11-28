@@ -5,6 +5,14 @@ from sqlalchemy import text
 from models import db
 
 
+def ensure_order_reupload_schema() -> None:
+    """Add the pending reupload marker without changing historical order states."""
+    columns = {row[1] for row in db.session.execute(text("PRAGMA table_info(orders)"))}
+    if columns and "has_reupload" not in columns:
+        db.session.execute(text("ALTER TABLE orders ADD COLUMN has_reupload BOOLEAN NOT NULL DEFAULT 0"))
+        db.session.commit()
+
+
 def ensure_chat_reminder_schema() -> None:
     """Preserve historical reads and exclude pre-upgrade messages, once only."""
     from datetime import datetime

@@ -1,5 +1,21 @@
 # Timeline NeoFab
 
+## Version 0.9.72
+
+Abgeschlossene Auftraege werden beim erfolgreichen Hinzufuegen eines neuen 3D-Modells, Plakats, Beschaffungsartikels, Projektbilds, Projektvideos oder Druckauftrags automatisch wieder auf In Bearbeitung gesetzt
+Wiedergeoeffnete Auftraege erscheinen dadurch auch bei aktivierter Option Abgeschlossene Auftraege ausblenden wieder im Dashboard
+Gelbes Badge Nachtrag im Dashboard und in den Auftragsdetails mit Hinweis auf erneute Bearbeitung beziehungsweise moeglichen Nachdruck; Kennzeichnung bleibt bei weiteren Uploads und bei Wartestatus erhalten und wird beim erneuten Abschluss oder Stornieren entfernt
+Statusautomatik fuer Plakate und Beschaffungsartikel haelt wiedergeoeffnete Auftraege auch bei weiteren offenen Inhalten in Bearbeitung; vorhandene Druck-/Lieferstatus bleiben erhalten
+Ungueltige, fehlende oder fehlgeschlagene Uploads oeffnen keine Auftraege erneut; stornierte Auftraege bleiben storniert
+Wiederholbare SQLite-Migration ergaenzt die dauerhafte Nachtragskennzeichnung mit Standardwert ohne Nachtrag fuer bestehende Auftraege; Statuswechsel verwenden die vorhandene E-Mail-Benachrichtigung
+Beschriftungen, Erklaerungen und Upload-Rueckmeldung auf Deutsch, Englisch und Franzoesisch ergaenzt
+Geprueft: alle 14 neuen Regressionstests mit echten Upload-/Artikel-/Dashboard-Routen und isolierter Datenbank erfolgreich; alle sechs Inhaltsarten, Dateispeicherung, vorhandene abgeschlossene Inhalte, weitere Nachtraege, Fehlerfaelle, Zugriffsverweigerung, Statusautomatik, Badge-Lebenszyklus, Dashboard-Filter fuer Mitarbeiter und Admins sowie wiederholbare Migration und Neuinitialisierung abgedeckt
+Gesamtlauf: 86 von 87 Python-Tests erfolgreich; bekannter Umlautfehler im Erwartungstext eines bestehenden Admin-Loeschtests weiterhin vorhanden
+Alle 7 JavaScript-Tests erfolgreich; Python-, Jinja- und JSON-Syntax, konsistente Versionsangaben und git diff --check geprueft
+Kein visueller Browsertest, kein echter SMTP-Versand und kein Test auf dem Produktivsystem durchgefuehrt
+
+Version in Anwendung und README auf 0.9.72 angehoben
+
 ## Version 0.9.71
 
 Wartezeit fuer Chat-Erinnerungen in der Administration unter E-Mail in ganzen Minuten einstellbar: Standard 1440 Minuten (24 Stunden), zum Testen beispielsweise 15 Minuten; erlaubter Bereich 1 bis 525600 Minuten

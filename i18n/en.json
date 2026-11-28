@@ -1,4 +1,7 @@
 {
+  "order_reupload_badge": "New content",
+  "order_reupload_hint": "New content added after completion. Please review and reprint if needed.",
+  "flash_order_reopened": "The completed order has been set back to In progress because new content was added.",
   "chat_mark_read": "Mark as read",
   "profile_chat_email_label": "Email reminders for unread chats",
   "profile_chat_email_help": "A one-time digest with previews after the delay configured by administration. Your own messages are excluded.",

@@ -146,7 +146,9 @@ The main scripts are:
 
 ## Current Version
 
-Current application version: **0.9.71**
+Current application version: **0.9.72**
+
+Adding models, posters, articles, images, videos or print jobs to a completed order automatically returns it to In progress. A New content badge highlights the order until it is completed again or cancelled, including when completed orders are hidden in the dashboard.
 
 Recent changes include plotter master data, default paper per plotter type, ink cost per square meter, poster coverage analysis, and clearer poster size badges for plotter orders.
 

@@ -1,2 +1,2 @@
 # version.py
-APP_VERSION = "0.9.71"
+APP_VERSION = "0.9.72"

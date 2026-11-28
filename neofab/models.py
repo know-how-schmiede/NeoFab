@@ -2,6 +2,7 @@ from datetime import datetime
 
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
+from sqlalchemy.orm import validates
 from werkzeug.security import generate_password_hash, check_password_hash
 
 db = SQLAlchemy()
@@ -112,6 +113,7 @@ class Order(db.Model):
 
     # Status: "new", "in_progress", "on_hold", "completed", "cancelled"
     status = db.Column(db.String(50), nullable=False, default="new")
+    has_reupload = db.Column(db.Boolean, nullable=False, default=False)
 
     # Material & Farbe (FK)
     category_id = db.Column(db.Integer, db.ForeignKey("order_categories.id"), nullable=True)
@@ -156,6 +158,20 @@ class Order(db.Model):
     images = db.relationship("OrderImage", back_populates="order", lazy=True)
     videos = db.relationship("OrderVideo", back_populates="order", lazy=True)
     tags_entry = db.relationship("OrderTag", back_populates="order", uselist=False)
+
+    @validates("status")
+    def clear_reupload_on_close(self, key, status):
+        if status in {"completed", "cancelled"}:
+            self.has_reupload = False
+        return status
+
+    def reopen_for_new_content(self, previous_status: str | None = None) -> bool:
+        """Reopen a completed order after new content has been saved successfully."""
+        if (self.status if previous_status is None else previous_status) != "completed":
+            return False
+        self.status = "in_progress"
+        self.has_reupload = True
+        return True
 
 
 # --- OrderCategory -----------------------------------------------------------

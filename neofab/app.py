@@ -12,7 +12,7 @@
 from version import APP_VERSION
 import click
 from chat_reminders import create_chat_read_token, mark_chat_read, send_chat_reminders, unread_chat_times
-from schema_utils import ensure_chat_reminder_schema
+from schema_utils import ensure_chat_reminder_schema, ensure_order_reupload_schema
 from gcode_metadata import extract_gcode_metadata
 from datetime import datetime, timedelta
 from email.utils import getaddresses
@@ -463,7 +463,7 @@ def sync_plotter_order_status_from_posters(order: Order) -> bool:
 
     Regeln:
     - Alle Plakate "printed"  -> Auftrag "completed"
-    - Mind. ein "printed"     -> Auftrag "in_progress"
+    - Mind. ein "printed" oder offener Nachtrag -> Auftrag "in_progress"
     - Sonst (Plakate vorhanden) -> Auftrag "new"
     - Keine Plakate            -> keine Aenderung
     """
@@ -482,7 +482,7 @@ def sync_plotter_order_status_from_posters(order: Order) -> bool:
 
     if all_printed:
         target_status = "completed"
-    elif has_printed:
+    elif has_printed or order.has_reupload:
         target_status = "in_progress"
     else:
         target_status = "new"
@@ -550,7 +550,7 @@ def sync_procurement_order_status_from_articles(order: Order) -> bool:
 
     Regeln:
     - Alle Artikel "delivered" -> Auftrag "completed"
-    - Mindestens ein Artikel "ordered" oder "delivered" -> Auftrag "in_progress"
+    - Mindestens ein Artikel "ordered"/"delivered" oder offener Nachtrag -> Auftrag "in_progress"
     - Sonst (Artikel vorhanden) -> Auftrag "new"
     - Keine Artikel -> keine Aenderung
     """
@@ -570,7 +570,7 @@ def sync_procurement_order_status_from_articles(order: Order) -> bool:
 
     if all_delivered:
         target_status = "completed"
-    elif has_ordered:
+    elif has_ordered or order.has_reupload:
         target_status = "in_progress"
     else:
         target_status = "new"
@@ -2238,6 +2238,7 @@ with app.app_context():
     ensure_order_project_columns()
     ensure_order_estimation_columns()
     ensure_order_archive_columns()
+    ensure_order_reupload_schema()
     ensure_order_category_schema()
     ensure_order_area_schema()
     ensure_new_order_notification_schema()
@@ -4401,7 +4402,11 @@ def order_detail(order_id):
             order_file.uploaded_at = datetime.utcnow()
             update_order_file_preview(order_file, full_path)
 
+            previous_status = order.status
+            if order.reopen_for_new_content():
+                flash(trans("flash_order_reopened"), "info")
             db.session.commit()
+            _send_relevant_order_status_email(app, order, previous_status, get_status_context(trans).get("order_status_labels", {}))
             write_audit_log(
                 app,
                 "file_uploaded",
@@ -4532,7 +4537,11 @@ def order_detail(order_id):
             image_entry.stored_name = stored_name
             image_entry.uploaded_at = datetime.utcnow()
 
+            previous_status = order.status
+            if order.reopen_for_new_content():
+                flash(trans("flash_order_reopened"), "info")
             db.session.commit()
+            _send_relevant_order_status_email(app, order, previous_status, get_status_context(trans).get("order_status_labels", {}))
             write_audit_log(
                 app,
                 "file_uploaded",
@@ -4629,7 +4638,11 @@ def order_detail(order_id):
 
             video_entry.stored_name = stored_name
             video_entry.uploaded_at = datetime.utcnow()
+            previous_status = order.status
+            if order.reopen_for_new_content():
+                flash(trans("flash_order_reopened"), "info")
             db.session.commit()
+            _send_relevant_order_status_email(app, order, previous_status, get_status_context(trans).get("order_status_labels", {}))
             write_audit_log(
                 app,
                 "file_uploaded",
@@ -4784,6 +4797,8 @@ def order_detail(order_id):
 
             previous_status = order.status
             sync_plotter_order_status_from_posters(order)
+            if order.reopen_for_new_content(previous_status):
+                flash(trans("flash_order_reopened"), "info")
 
             db.session.commit()
             _send_relevant_order_status_email(app, order, previous_status, get_status_context(trans).get("order_status_labels", {}))
@@ -5112,6 +5127,8 @@ def order_detail(order_id):
                 article.note_file_size = note_file_size
 
             sync_procurement_order_status_from_articles(order)
+            if order.reopen_for_new_content(previous_status):
+                flash(trans("flash_order_reopened"), "info")
             db.session.commit()
             _send_relevant_order_status_email(
                 app,
@@ -5481,6 +5498,8 @@ def order_detail(order_id):
 
             sync_3d_order_status_from_print_jobs(order)
 
+            if order.reopen_for_new_content(previous_status):
+                flash(trans("flash_order_reopened"), "info")
             db.session.commit()
             _send_relevant_order_status_email(app, order, previous_status, get_status_context(trans).get("order_status_labels", {}))
             write_audit_log(

@@ -146,7 +146,9 @@ Die wichtigsten Skripte sind:
 
 ## Aktuelle Version
 
-Aktuelle Anwendungsversion: **0.9.71**
+Aktuelle Anwendungsversion: **0.9.72**
+
+Neue Modelle, Plakate, Artikel, Bilder, Videos oder Druckauftraege setzen abgeschlossene Auftraege automatisch wieder auf In Bearbeitung. Das Badge Nachtrag kennzeichnet sie bis zum erneuten Abschluss oder zur Stornierung; sie erscheinen damit auch bei ausgeblendeten abgeschlossenen Auftraegen wieder im Dashboard.
 
 Zu den letzten Aenderungen gehoeren Plotter-Stammdaten, Standardpapier je Plotter-Typ, Tintenkosten pro Quadratmeter, Deckungsgradanalyse und klarere Plakatgroessen-Badges fuer Plotter-Auftraege.
 

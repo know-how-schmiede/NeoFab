@@ -1,4 +1,7 @@
 {
+  "order_reupload_badge": "Ajout",
+  "order_reupload_hint": "Nouveau contenu ajouté après la clôture. Veuillez traiter à nouveau et réimprimer si nécessaire.",
+  "flash_order_reopened": "La commande terminée a été remise En cours suite à l’ajout de contenu.",
   "chat_mark_read": "Marquer comme lu",
   "profile_chat_email_label": "Rappels par e-mail des chats non lus",
   "profile_chat_email_help": "Un récapitulatif unique avec aperçus après le délai défini par l'administration. Vos propres messages sont exclus.",
